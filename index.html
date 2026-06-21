@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>投资房判断器</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="topbar" aria-label="投资判断总览">
+        <div>
+          <p class="eyebrow">Rental Property Analyzer</p>
+          <h1>投资房判断器</h1>
+          <p class="subcopy">输入房源、贷款和运营假设，快速看现金流、回报率、抗压能力和买入建议。</p>
+        </div>
+        <div class="verdict-panel" id="verdictPanel">
+          <span class="verdict-label">当前结论</span>
+          <strong id="verdictText">计算中</strong>
+          <p id="verdictReason">正在读取默认参数。</p>
+        </div>
+      </section>
+
+      <section class="data-panel" aria-label="地址自动估算">
+        <div class="section-heading">
+          <h2>按地址自动查租金和估值</h2>
+          <span class="data-source">RentCast API</span>
+        </div>
+        <div class="api-grid">
+          <label class="wide">
+            <span>投资房完整地址</span>
+            <input id="propertyAddress" type="text" placeholder="例如 5500 Grand Lake Dr, San Antonio, TX, 78244" autocomplete="street-address" />
+          </label>
+          <label>
+            <span>API Key</span>
+            <input id="apiKey" type="password" placeholder="X-Api-Key" autocomplete="off" />
+          </label>
+          <label>
+            <span>房型</span>
+            <select id="propertyType">
+              <option>Single Family</option>
+              <option>Condo</option>
+              <option>Townhouse</option>
+              <option>Manufactured</option>
+              <option>Multi-Family</option>
+              <option>Apartment</option>
+            </select>
+          </label>
+          <label>
+            <span>卧室</span>
+            <input id="bedrooms" type="number" min="0" step="1" placeholder="可空" />
+          </label>
+          <label>
+            <span>浴室</span>
+            <input id="bathrooms" type="number" min="0" step="0.5" placeholder="可空" />
+          </label>
+          <label>
+            <span>面积 sqft</span>
+            <input id="squareFootage" type="number" min="0" step="50" placeholder="可空" />
+          </label>
+          <label>
+            <span>Comps 半径 mile</span>
+            <input id="maxRadius" type="number" min="0.1" step="0.1" value="1" />
+          </label>
+          <label>
+            <span>Comps 数量</span>
+            <input id="compCount" type="number" min="5" max="25" step="1" value="10" />
+          </label>
+        </div>
+        <div class="fetch-row">
+          <button type="button" id="lookupBtn">查租金和房价</button>
+          <p id="lookupStatus">会调用租金估算和房价估算两个接口，并自动填入下方模型。</p>
+        </div>
+        <div class="market-summary" id="marketSummary" hidden>
+          <article>
+            <span>估算月租</span>
+            <strong id="autoRent">$0</strong>
+            <small id="rentRange">区间 $0 - $0</small>
+          </article>
+          <article>
+            <span>估算房价</span>
+            <strong id="autoValue">$0</strong>
+            <small id="valueRange">区间 $0 - $0</small>
+          </article>
+          <article>
+            <span>租售比</span>
+            <strong id="rentToValue">0%</strong>
+            <small>月租 / 估值</small>
+          </article>
+        </div>
+        <div class="comps-grid" id="compsGrid" hidden>
+          <article>
+            <h2>租金 comps</h2>
+            <div class="comp-list" id="rentComps"></div>
+          </article>
+          <article>
+            <h2>销售 comps</h2>
+            <div class="comp-list" id="saleComps"></div>
+          </article>
+        </div>
+        <p class="api-note">API key 不会写入文件；当前静态版只适合个人本地使用。公开上线时应改成后端代理，避免泄露 key。</p>
+      </section>
+
+      <section class="workspace">
+        <form class="inputs" id="dealForm" aria-label="投资房参数">
+          <div class="section-heading">
+            <h2>房源与贷款</h2>
+            <button type="button" class="icon-button" id="resetBtn" title="重置示例值" aria-label="重置示例值">↺</button>
+          </div>
+
+          <label>
+            <span>房价</span>
+            <input name="price" type="number" min="0" step="1000" value="520000" />
+          </label>
+          <label>
+            <span>月租金</span>
+            <input name="rent" type="number" min="0" step="50" value="3800" />
+          </label>
+          <label>
+            <span>首付比例</span>
+            <input name="downPayment" type="number" min="0" max="100" step="1" value="25" />
+          </label>
+          <label>
+            <span>贷款利率</span>
+            <input name="rate" type="number" min="0" max="20" step="0.125" value="6.75" />
+          </label>
+          <label>
+            <span>贷款年限</span>
+            <input name="loanYears" type="number" min="1" max="40" step="1" value="30" />
+          </label>
+          <label>
+            <span>成交成本比例</span>
+            <input name="closingCost" type="number" min="0" max="20" step="0.25" value="3" />
+          </label>
+
+          <div class="section-heading">
+            <h2>运营成本</h2>
+          </div>
+          <label>
+            <span>年度地税</span>
+            <input name="tax" type="number" min="0" step="100" value="7200" />
+          </label>
+          <label>
+            <span>年度保险</span>
+            <input name="insurance" type="number" min="0" step="50" value="1800" />
+          </label>
+          <label>
+            <span>月 HOA</span>
+            <input name="hoa" type="number" min="0" step="25" value="220" />
+          </label>
+          <label>
+            <span>维修预留</span>
+            <input name="repairs" type="number" min="0" max="30" step="1" value="8" />
+          </label>
+          <label>
+            <span>物业管理费</span>
+            <input name="management" type="number" min="0" max="30" step="1" value="8" />
+          </label>
+          <label>
+            <span>空置率</span>
+            <input name="vacancy" type="number" min="0" max="50" step="1" value="6" />
+          </label>
+
+          <div class="section-heading">
+            <h2>退出假设</h2>
+          </div>
+          <label>
+            <span>年升值率</span>
+            <input name="appreciation" type="number" min="-20" max="30" step="0.25" value="3" />
+          </label>
+          <label>
+            <span>租金年增长</span>
+            <input name="rentGrowth" type="number" min="-20" max="30" step="0.25" value="2.5" />
+          </label>
+          <label>
+            <span>持有年数</span>
+            <input name="holdingYears" type="number" min="1" max="30" step="1" value="7" />
+          </label>
+          <label>
+            <span>卖房成本</span>
+            <input name="sellingCost" type="number" min="0" max="15" step="0.25" value="6" />
+          </label>
+        </form>
+
+        <section class="dashboard" aria-label="分析结果">
+          <div class="metrics-grid">
+            <article class="metric">
+              <span>月现金流</span>
+              <strong id="monthlyCashFlow">$0</strong>
+              <small id="cashFlowHint">扣除贷款和运营成本后</small>
+            </article>
+            <article class="metric">
+              <span>现金回报率</span>
+              <strong id="cashOnCash">0%</strong>
+              <small>首年税前现金回报</small>
+            </article>
+            <article class="metric">
+              <span>Cap Rate</span>
+              <strong id="capRate">0%</strong>
+              <small>NOI / 房价</small>
+            </article>
+            <article class="metric">
+              <span>DSCR</span>
+              <strong id="dscr">0.00</strong>
+              <small>NOI / 债务支出</small>
+            </article>
+          </div>
+
+          <div class="analysis-grid">
+            <article class="visual-card">
+              <div class="card-title">
+                <h2>每月钱去哪了</h2>
+                <span id="expenseRatio">成本占比 0%</span>
+              </div>
+              <canvas id="costCanvas" width="640" height="320" aria-label="月度成本拆分图"></canvas>
+            </article>
+
+            <article class="visual-card">
+              <div class="card-title">
+                <h2>租金抗压测试</h2>
+                <span id="breakevenRent">$0 打平</span>
+              </div>
+              <canvas id="stressCanvas" width="640" height="320" aria-label="租金敏感性图"></canvas>
+            </article>
+          </div>
+
+          <div class="details">
+            <article>
+              <h2>判断依据</h2>
+              <ul id="scoreList" class="score-list"></ul>
+            </article>
+            <article>
+              <h2 id="exitTitle">7 年退出预估</h2>
+              <dl class="deal-table">
+                <div><dt>总投入现金</dt><dd id="cashInvested">$0</dd></div>
+                <div><dt>首年 NOI</dt><dd id="noi">$0</dd></div>
+                <div><dt>持有期净资产</dt><dd id="exitEquity">$0</dd></div>
+                <div><dt>总收益倍数</dt><dd id="equityMultiple">0.00x</dd></div>
+              </dl>
+            </article>
+          </div>
+
+          <section class="notes" aria-label="使用提醒">
+            <strong>提醒</strong>
+            <p>这不是财务、税务或法律建议。真正下 offer 前，还要核对租金 comps、HOA 限租、保险报价、维修检查、贷款条款、当地出租法规和你的个人税务情况。</p>
+          </section>
+        </section>
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
