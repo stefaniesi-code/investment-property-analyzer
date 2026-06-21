@@ -1,7 +1,5 @@
 const form = document.querySelector("#dealForm");
 const resetBtn = document.querySelector("#resetBtn");
-const lookupBtn = document.querySelector("#lookupBtn");
-const lookupStatus = document.querySelector("#lookupStatus");
 const freeLookupBtn = document.querySelector("#freeLookupBtn");
 const freeStatus = document.querySelector("#freeStatus");
 const manualCompInputs = [...document.querySelectorAll(".manual-rent-comp")];
@@ -159,11 +157,6 @@ function setText(id, value) {
   document.querySelector(`#${id}`).textContent = value;
 }
 
-function setStatus(message, tone = "neutral") {
-  lookupStatus.textContent = message;
-  lookupStatus.className = tone === "bad" ? "bad-text" : tone === "good" ? "good-text" : "";
-}
-
 function setFreeStatus(message, tone = "neutral") {
   freeStatus.textContent = message;
   freeStatus.className = tone === "bad" ? "bad-text" : tone === "good" ? "good-text" : "";
@@ -194,111 +187,6 @@ function lookupFreeBaseline() {
   document.querySelector("#redfinSaleLink").href = `https://www.redfin.com/zipcode/${zip}`;
   document.querySelector("#freeSummary").hidden = false;
   setFreeStatus("搜索入口已生成。优先选择 1 mile 内、同户型、近期挂牌的 comps。", "good");
-}
-
-function apiValue(id) {
-  return document.querySelector(`#${id}`).value.trim();
-}
-
-function maybeSetInput(name, value) {
-  if (Number.isFinite(value) && value > 0) {
-    form.elements[name].value = Math.round(value);
-  }
-}
-
-function buildAvmParams() {
-  const params = new URLSearchParams();
-  params.set("address", apiValue("propertyAddress"));
-  params.set("propertyType", apiValue("propertyType"));
-  ["bedrooms", "bathrooms", "squareFootage", "maxRadius", "compCount"].forEach((id) => {
-    const value = apiValue(id);
-    if (value) params.set(id, value);
-  });
-  params.set("lookupSubjectAttributes", "true");
-  return params;
-}
-
-async function fetchRentCast(path, params, apiKey) {
-  const response = await fetch(`https://api.rentcast.io/v1${path}?${params.toString()}`, {
-    headers: {
-      Accept: "application/json",
-      "X-Api-Key": apiKey,
-    },
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(body.message || `RentCast 请求失败 (${response.status})`);
-  }
-  return body;
-}
-
-function renderComps(id, comps, label) {
-  const container = document.querySelector(`#${id}`);
-  const rows = (comps || []).slice(0, 5).map((comp) => {
-    const details = [
-      comp.propertyType,
-      comp.bedrooms != null ? `${comp.bedrooms} bd` : "",
-      comp.bathrooms != null ? `${comp.bathrooms} ba` : "",
-      comp.squareFootage ? `${comp.squareFootage.toLocaleString()} sqft` : "",
-      comp.distance != null ? `${comp.distance.toFixed(2)} mi` : "",
-      comp.status,
-    ].filter(Boolean).join(" · ");
-    return `<div class="comp-item">
-      <div>
-        <strong>${comp.formattedAddress || "地址未知"}</strong>
-        <span>${details || "暂无细节"}</span>
-      </div>
-      <div class="comp-price">${money.format(comp.price || 0)}${label}</div>
-    </div>`;
-  });
-  container.innerHTML = rows.length ? rows.join("") : `<p class="api-note">没有返回可展示的 comps。</p>`;
-}
-
-async function lookupMarketData() {
-  const address = apiValue("propertyAddress");
-  const apiKey = apiValue("apiKey");
-  if (!address) {
-    setStatus("先输入完整地址，格式建议为 Street, City, State, Zip。", "bad");
-    return;
-  }
-  if (!apiKey) {
-    setStatus("需要 RentCast API key 才能自动查询；没有 key 时可以继续手动输入房价和租金。", "bad");
-    return;
-  }
-
-  lookupBtn.disabled = true;
-  setStatus("正在查询估算租金和房价 comps...");
-  try {
-    const params = buildAvmParams();
-    const [rentData, valueData] = await Promise.all([
-      fetchRentCast("/avm/rent/long-term", params, apiKey),
-      fetchRentCast("/avm/value", params, apiKey),
-    ]);
-
-    sessionStorage.setItem("rentcastApiKey", apiKey);
-    const subject = rentData.subjectProperty || valueData.subjectProperty || {};
-    maybeSetInput("rent", rentData.rent);
-    maybeSetInput("price", valueData.price || subject.lastSalePrice);
-    if (subject.bedrooms != null && !apiValue("bedrooms")) document.querySelector("#bedrooms").value = subject.bedrooms;
-    if (subject.bathrooms != null && !apiValue("bathrooms")) document.querySelector("#bathrooms").value = subject.bathrooms;
-    if (subject.squareFootage != null && !apiValue("squareFootage")) document.querySelector("#squareFootage").value = subject.squareFootage;
-
-    setText("autoRent", money.format(rentData.rent || 0));
-    setText("rentRange", `区间 ${money.format(rentData.rentRangeLow || 0)} - ${money.format(rentData.rentRangeHigh || 0)}`);
-    setText("autoValue", money.format(valueData.price || 0));
-    setText("valueRange", `区间 ${money.format(valueData.priceRangeLow || 0)} - ${money.format(valueData.priceRangeHigh || 0)}`);
-    setText("rentToValue", valueData.price ? pct.format((rentData.rent || 0) / valueData.price) : "0%");
-    document.querySelector("#marketSummary").hidden = false;
-    document.querySelector("#compsGrid").hidden = false;
-    renderComps("rentComps", rentData.comparables, "/mo");
-    renderComps("saleComps", valueData.comparables, "");
-    update();
-    setStatus("已自动填入估算月租和估算房价。请再用真实挂牌价、税费、保险和维修检查结果校正。", "good");
-  } catch (error) {
-    setStatus(error.message, "bad");
-  } finally {
-    lookupBtn.disabled = false;
-  }
 }
 
 function colorClass(value, goodAt, badBelow) {
@@ -428,7 +316,6 @@ function update() {
 }
 
 form.addEventListener("input", update);
-lookupBtn.addEventListener("click", lookupMarketData);
 freeLookupBtn.addEventListener("click", lookupFreeBaseline);
 manualCompInputs.forEach((input) => input.addEventListener("input", updateManualMedian));
 useMedianBtn.addEventListener("click", () => {
@@ -444,8 +331,4 @@ resetBtn.addEventListener("click", () => {
   update();
 });
 
-const savedApiKey = sessionStorage.getItem("rentcastApiKey");
-if (savedApiKey) {
-  document.querySelector("#apiKey").value = savedApiKey;
-}
 update();
