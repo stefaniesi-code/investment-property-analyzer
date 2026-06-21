@@ -2,6 +2,11 @@ const form = document.querySelector("#dealForm");
 const resetBtn = document.querySelector("#resetBtn");
 const lookupBtn = document.querySelector("#lookupBtn");
 const lookupStatus = document.querySelector("#lookupStatus");
+const freeLookupBtn = document.querySelector("#freeLookupBtn");
+const freeStatus = document.querySelector("#freeStatus");
+const manualCompInputs = [...document.querySelectorAll(".manual-rent-comp")];
+const useMedianBtn = document.querySelector("#useMedianBtn");
+let manualRentMedian = 0;
 
 const defaults = {
   price: 520000,
@@ -157,6 +162,38 @@ function setText(id, value) {
 function setStatus(message, tone = "neutral") {
   lookupStatus.textContent = message;
   lookupStatus.className = tone === "bad" ? "bad-text" : tone === "good" ? "good-text" : "";
+}
+
+function setFreeStatus(message, tone = "neutral") {
+  freeStatus.textContent = message;
+  freeStatus.className = tone === "bad" ? "bad-text" : tone === "good" ? "good-text" : "";
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function updateManualMedian() {
+  const values = manualCompInputs.map((input) => Number(input.value)).filter((value) => value > 0);
+  manualRentMedian = values.length >= 2 ? median(values) : 0;
+  setText("manualMedian", manualRentMedian ? money.format(manualRentMedian) : "至少填 2 个");
+  useMedianBtn.disabled = !manualRentMedian;
+}
+
+function lookupFreeBaseline() {
+  const zip = document.querySelector("#freeZip").value.trim();
+  if (!/^\d{5}$/.test(zip)) {
+    setFreeStatus("请输入 5 位美国 ZIP Code。", "bad");
+    return;
+  }
+  document.querySelector("#zillowRentLink").href = `https://www.zillow.com/homes/for_rent/${zip}_rb/`;
+  document.querySelector("#redfinRentLink").href = `https://www.redfin.com/zipcode/${zip}/apartments-for-rent`;
+  document.querySelector("#zillowSaleLink").href = `https://www.zillow.com/homes/${zip}_rb/`;
+  document.querySelector("#redfinSaleLink").href = `https://www.redfin.com/zipcode/${zip}`;
+  document.querySelector("#freeSummary").hidden = false;
+  setFreeStatus("搜索入口已生成。优先选择 1 mile 内、同户型、近期挂牌的 comps。", "good");
 }
 
 function apiValue(id) {
@@ -392,6 +429,14 @@ function update() {
 
 form.addEventListener("input", update);
 lookupBtn.addEventListener("click", lookupMarketData);
+freeLookupBtn.addEventListener("click", lookupFreeBaseline);
+manualCompInputs.forEach((input) => input.addEventListener("input", updateManualMedian));
+useMedianBtn.addEventListener("click", () => {
+  if (!manualRentMedian) return;
+  form.elements.rent.value = Math.round(manualRentMedian);
+  update();
+  setFreeStatus(`已使用 comps 中位数 ${money.format(manualRentMedian)} 作为月租金。`, "good");
+});
 resetBtn.addEventListener("click", () => {
   Object.entries(defaults).forEach(([key, value]) => {
     form.elements[key].value = value;

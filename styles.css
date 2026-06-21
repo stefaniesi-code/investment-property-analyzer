@@ -219,6 +219,128 @@ select:focus {
   font-weight: 800;
 }
 
+.free-badge {
+  color: var(--good);
+  font-size: 0.82rem;
+  font-weight: 850;
+}
+
+.free-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+
+.free-action {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.free-action p,
+.manual-comps p,
+.comp-result p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.free-action button,
+.comp-result button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 16px;
+  background: var(--accent);
+  color: white;
+  font: inherit;
+  font-weight: 850;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.free-action button:disabled,
+.comp-result button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.search-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.search-links a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--accent);
+  background: #fbfcfa;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+
+.search-links a:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.manual-comps {
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.manual-comps h2 {
+  margin-bottom: 5px;
+}
+
+.comp-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.comp-result {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 6px;
+  padding: 12px 14px;
+  background: var(--accent-soft);
+}
+
+.paid-details {
+  margin-bottom: 20px;
+}
+
+.paid-details summary {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.paid-details[open] summary {
+  margin-bottom: 12px;
+}
+
+.paid-details .data-panel {
+  margin-bottom: 0;
+}
+
 .api-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -530,6 +652,18 @@ dd {
 
   .wide {
     grid-column: auto;
+  }
+
+  .free-grid,
+  .comp-entry-grid,
+  .search-links {
+    grid-template-columns: 1fr;
+  }
+
+  .free-action,
+  .comp-result {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .fetch-row {

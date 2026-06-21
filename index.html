@@ -21,10 +21,50 @@
         </div>
       </section>
 
+      <section class="data-panel free-panel" aria-label="免费区域基准">
+        <div class="section-heading">
+          <h2>零月费市场调查</h2>
+          <span class="free-badge">免费 · 无需 Key</span>
+        </div>
+        <div class="free-grid">
+          <label>
+            <span>美国 ZIP Code</span>
+            <input id="freeZip" type="text" inputmode="numeric" maxlength="5" placeholder="例如 78244" />
+          </label>
+          <div class="free-action">
+            <button type="button" id="freeLookupBtn">生成免费搜索入口</button>
+            <p id="freeStatus">不调用付费 API。先看附近挂牌，再用同户型 comps 做判断。</p>
+          </div>
+        </div>
+        <div class="search-links" id="freeSummary" hidden>
+          <a id="zillowRentLink" target="_blank" rel="noopener noreferrer">Zillow 附近出租房</a>
+          <a id="redfinRentLink" target="_blank" rel="noopener noreferrer">Redfin 附近出租房</a>
+          <a id="zillowSaleLink" target="_blank" rel="noopener noreferrer">Zillow 附近在售房</a>
+          <a id="redfinSaleLink" target="_blank" rel="noopener noreferrer">Redfin 附近在售房</a>
+        </div>
+        <div class="manual-comps">
+          <div>
+            <h2>附近同户型租金 comps</h2>
+            <p>从上面的免费搜索找 3 个卧室、浴室、面积和装修接近的出租房，只填月租。</p>
+          </div>
+          <div class="comp-entry-grid">
+            <label><span>Comp 1 月租</span><input class="manual-rent-comp" type="number" min="0" step="50" placeholder="$" /></label>
+            <label><span>Comp 2 月租</span><input class="manual-rent-comp" type="number" min="0" step="50" placeholder="$" /></label>
+            <label><span>Comp 3 月租</span><input class="manual-rent-comp" type="number" min="0" step="50" placeholder="$" /></label>
+          </div>
+          <div class="comp-result">
+            <p>Comps 中位数 <strong id="manualMedian">未填写</strong></p>
+            <button type="button" id="useMedianBtn" disabled>用作月租金</button>
+          </div>
+        </div>
+      </section>
+
+      <details class="paid-details">
+        <summary>可选：使用付费 RentCast 自动估值</summary>
       <section class="data-panel" aria-label="地址自动估算">
         <div class="section-heading">
           <h2>按地址自动查租金和估值</h2>
-          <span class="data-source">RentCast API</span>
+          <span class="data-source">付费 API</span>
         </div>
         <div class="api-grid">
           <label class="wide">
@@ -100,6 +140,7 @@
         </div>
         <p class="api-note">API key 不会写入文件；当前静态版只适合个人本地使用。公开上线时应改成后端代理，避免泄露 key。</p>
       </section>
+      </details>
 
       <section class="workspace">
         <form class="inputs" id="dealForm" aria-label="投资房参数">
