@@ -7,7 +7,7 @@ A browser-based rental property calculator with Chinese UI.
 - Estimate monthly cash flow, cash-on-cash return, cap rate, and DSCR
 - Model financing, vacancy, repairs, management, taxes, insurance, and HOA
 - Run rent stress tests and estimate holding-period equity
-- Generate free ZIP-level Zillow and Redfin market-search links
+- Generate free Zillow and Redfin searches filtered by ZIP, beds, baths, and square footage
 - Calculate a defensible rent assumption from manually entered rental comps
 - Responsive layout for desktop and mobile
 

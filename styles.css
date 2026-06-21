@@ -227,9 +227,13 @@ select:focus {
 
 .free-grid {
   display: grid;
-  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   align-items: end;
+}
+
+.free-action-wide {
+  grid-column: 1 / -1;
 }
 
 .free-action {
@@ -290,6 +294,16 @@ select:focus {
 .search-links a:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.criteria-summary {
+  grid-column: 1 / -1;
+  margin: 0;
+  border-left: 3px solid var(--accent);
+  padding: 8px 10px;
+  color: var(--muted);
+  background: var(--accent-soft);
+  font-weight: 750;
 }
 
 .manual-comps {

@@ -177,16 +177,50 @@ function updateManualMedian() {
 
 function lookupFreeBaseline() {
   const zip = document.querySelector("#freeZip").value.trim();
+  const bedrooms = Number(document.querySelector("#freeBedrooms").value);
+  const bathrooms = Number(document.querySelector("#freeBathrooms").value);
+  const squareFeet = Number(document.querySelector("#freeSqft").value);
   if (!/^\d{5}$/.test(zip)) {
     setFreeStatus("请输入 5 位美国 ZIP Code。", "bad");
     return;
   }
-  document.querySelector("#zillowRentLink").href = `https://www.zillow.com/homes/for_rent/${zip}_rb/`;
-  document.querySelector("#redfinRentLink").href = `https://www.redfin.com/zipcode/${zip}/apartments-for-rent`;
-  document.querySelector("#zillowSaleLink").href = `https://www.zillow.com/homes/${zip}_rb/`;
-  document.querySelector("#redfinSaleLink").href = `https://www.redfin.com/zipcode/${zip}`;
+  if (!Number.isInteger(bedrooms) || bedrooms < 0) {
+    setFreeStatus("请输入完整的 bedroom 数量；studio 可以填 0。", "bad");
+    return;
+  }
+  if (!Number.isFinite(bathrooms) || bathrooms < 0.5) {
+    setFreeStatus("请输入 bathroom 数量，例如 1、1.5 或 2。", "bad");
+    return;
+  }
+  if (!Number.isFinite(squareFeet) || squareFeet < 200) {
+    setFreeStatus("请输入房屋面积 square feet。", "bad");
+    return;
+  }
+
+  const minSqft = Math.max(200, Math.round((squareFeet * 0.85) / 50) * 50);
+  const maxSqft = Math.round((squareFeet * 1.15) / 50) * 50;
+  const zillowState = encodeURIComponent(JSON.stringify({
+    filterState: {
+      beds: { min: bedrooms, max: bedrooms },
+      baths: { min: bathrooms },
+      sqft: { min: minSqft, max: maxSqft },
+    },
+  }));
+  const redfinFilters = [
+    `min-beds=${bedrooms}`,
+    `max-beds=${bedrooms}`,
+    `min-baths=${bathrooms}`,
+    `min-sqft=${minSqft}-sqft`,
+    `max-sqft=${maxSqft}-sqft`,
+  ].join(",");
+
+  document.querySelector("#zillowRentLink").href = `https://www.zillow.com/homes/for_rent/${zip}_rb/?searchQueryState=${zillowState}`;
+  document.querySelector("#redfinRentLink").href = `https://www.redfin.com/zipcode/${zip}/apartments-for-rent/filter/${redfinFilters}`;
+  document.querySelector("#zillowSaleLink").href = `https://www.zillow.com/homes/${zip}_rb/?searchQueryState=${zillowState}`;
+  document.querySelector("#redfinSaleLink").href = `https://www.redfin.com/zipcode/${zip}/filter/${redfinFilters}`;
+  setText("searchCriteria", `筛选条件：${bedrooms} bd · 至少 ${bathrooms} ba · ${minSqft.toLocaleString()}–${maxSqft.toLocaleString()} sqft · ZIP ${zip}`);
   document.querySelector("#freeSummary").hidden = false;
-  setFreeStatus("搜索入口已生成。优先选择 1 mile 内、同户型、近期挂牌的 comps。", "good");
+  setFreeStatus("筛选入口已生成。仍要优先比较 1 mile 内、同房型和近期挂牌的房源。", "good");
 }
 
 function colorClass(value, goodAt, badBelow) {
